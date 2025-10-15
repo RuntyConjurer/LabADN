@@ -1,0 +1,6 @@
+@LabADN.Integracion_HostAddress = http://localhost:5283
+
+GET {{LabADN.Integracion_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

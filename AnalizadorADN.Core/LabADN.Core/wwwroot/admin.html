@@ -1,0 +1,495 @@
+﻿<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>LabADN - Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        body {
+            font-family: system-ui;
+            padding: 20px;
+            background: #0b1220;
+            color: #e2e8f0
+        }
+
+        input, select, button {
+            padding: .5rem;
+            margin: .2rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #e2e8f0
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px
+        }
+
+        td, th {
+            border: 1px solid #334155;
+            padding: .4rem
+        }
+
+        thead {
+            background: #111827
+        }
+
+        .badge {
+            padding: .2rem .5rem;
+            border-radius: 6px;
+            background: #22c55e;
+            color: #0b1220;
+            font-weight: 700
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: center
+        }
+
+        .card {
+            background: #111827;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 12px 0
+        }
+
+        h2, h3 {
+            margin: .4rem 0
+        }
+
+        .tabs button {
+            padding: .5rem 1rem
+        }
+
+        .hidden {
+            display: none
+        }
+
+        .hr {
+            border: 0;
+            border-top: 1px solid #334155;
+            margin: .8rem 0
+        }
+
+        pre {
+            white-space: pre-wrap;
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px
+        }
+
+        .small {
+            font-size: .9rem;
+            color: #a3a3a3
+        }
+    </style>
+</head>
+<body>
+    <h2>Panel Admin <span class="badge">Admin</span></h2>
+    <div class="row">
+        <button type="button" onclick="logout()">Salir</button>
+        <div style="flex:1"></div>
+        <div class="tabs">
+            <button type="button" onclick="showTab('pacientes')">Pacientes</button>
+            <button type="button" onclick="showTab('pruebas')">Pruebas</button>
+            <button type="button" onclick="showTab('ordenes')">Órdenes</button>
+            <button type="button" onclick="showTab('resultados')">Resultados</button>
+        </div>
+    </div>
+    <div id="msg"></div>
+
+    <!-- ============ PACIENTES ============ -->
+    <section id="tab-pacientes" class="card">
+        <h3>Pacientes</h3>
+        <div class="row">
+            <input id="p-filtro" placeholder="Buscar..." />
+            <button type="button" onclick="p_cargar()">Buscar</button>
+            <div class="hr"></div>
+            <input id="p-id" type="hidden" />
+            <input id="p-nombres" placeholder="Nombres" />
+            <input id="p-apellidos" placeholder="Apellidos" />
+            <select id="p-sexo"><option>M</option><option>F</option></select>
+            <input id="p-cedula" placeholder="Cédula" />
+            <input id="p-telefono" placeholder="Teléfono" />
+            <input id="p-email" placeholder="Email" />
+            <input id="p-direccion" placeholder="Dirección" />
+            <label><input id="p-activo" type="checkbox" checked /> Activo</label>
+            <button type="button" onclick="p_guardar()">Guardar</button>
+            <button type="button" onclick="p_nuevo()">Nuevo</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Sexo</th><th>Cédula</th><th>Teléfono</th><th>Email</th><th>Activo</th><th>Acciones</th></tr></thead>
+            <tbody id="p-rows"></tbody>
+        </table>
+    </section>
+
+    <!-- ============ PRUEBAS ============ -->
+    <section id="tab-pruebas" class="card hidden">
+        <h3>Pruebas</h3>
+        <div class="row">
+            <input id="pr-id" type="hidden" />
+            <input id="pr-codigo" placeholder="Código (ej. TSH)" />
+            <input id="pr-nombre" placeholder="Nombre" />
+            <input id="pr-metodo" placeholder="Método" />
+            <input id="pr-unidad" placeholder="Unidad" />
+            <input id="pr-rango" placeholder="Rango ref" />
+            <input id="pr-precio" type="number" step="0.01" placeholder="Precio" />
+            <label><input id="pr-activo" type="checkbox" checked /> Activo</label>
+            <button type="button" onclick="pr_guardar()">Guardar</button>
+            <button type="button" onclick="pr_nuevo()">Nuevo</button>
+        </div>
+        <table>
+            <thead><tr><th>ID</th><th>Código</th><th>Nombre</th><th>Método</th><th>Unidad</th><th>Rango</th><th>Precio</th><th>Activo</th><th>Acciones</th></tr></thead>
+            <tbody id="pr-rows"></tbody>
+        </table>
+    </section>
+
+    <!-- ============ ÓRDENES (TVP) ============ -->
+    <section id="tab-ordenes" class="card hidden">
+        <h3>Órdenes</h3>
+        <div class="row">
+            <input id="o-pacienteId" type="number" placeholder="PacienteId" />
+            <select id="o-prueba"></select>
+            <input id="o-precio" type="number" step="0.01" placeholder="Precio" style="width:140px" />
+            <button type="button" onclick="o_agregar()">Agregar</button>
+            <div style="flex:1"></div>
+            <button type="button" onclick="o_crear()">Crear Orden</button>
+        </div>
+
+        <table>
+            <thead><tr><th>PruebaId</th><th>Código</th><th>Nombre</th><th>Precio</th><th></th></tr></thead>
+            <tbody id="o-items"></tbody>
+            <tfoot><tr><th colspan="3" style="text-align:right">Total</th><th id="o-total">0.00</th><th></th></tr></tfoot>
+        </table>
+
+        <div class="hr"></div>
+        <div class="row">
+            <input id="o-id" type="number" placeholder="OrdenId" />
+            <button type="button" onclick="o_get()">Ver Orden</button>
+        </div>
+        <pre id="o-json"></pre>
+    </section>
+
+    <!-- ============ RESULTADOS ============ -->
+    <section id="tab-resultados" class="card hidden">
+        <h3>Resultados</h3>
+        <p class="small">Busca una orden, verás sus pruebas y podrás guardar <b>Valor</b>, <b>Observación</b> y el <b>UsuarioId</b> que valida.</p>
+        <div class="row">
+            <input id="r-ordenId" type="number" placeholder="OrdenId" />
+            <button type="button" onclick="r_cargar()">Cargar</button>
+            <div style="flex:1"></div>
+            <button type="button" onclick="r_refrescar()">Refrescar</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>OrdenDetalleId</th>
+                    <th>Código</th>
+                    <th>Prueba</th>
+                    <th>Valor</th>
+                    <th>Observación</th>
+                    <th>ValidadoPor</th>
+                    <th>Fecha</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="r-rows"></tbody>
+        </table>
+    </section>
+
+    <script>
+        // --- Auth guard ---
+        const token = localStorage.getItem('token'); const rol = localStorage.getItem('rol');
+        if (!token || rol !== 'Admin') { location.href = '/'; }
+
+        // --- helpers ---
+        const el = (id) => document.getElementById(id);
+        function hdr() { return { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }; }
+        function show(msg) { const m = el('msg'); m.textContent = msg; setTimeout(() => m.textContent = '', 2500); }
+        function showTab(name) {
+            el('tab-pacientes').classList.toggle('hidden', name !== 'pacientes');
+            el('tab-pruebas').classList.toggle('hidden', name !== 'pruebas');
+            el('tab-ordenes').classList.toggle('hidden', name !== 'ordenes');
+            el('tab-resultados').classList.toggle('hidden', name !== 'resultados');
+        }
+
+        // ===== PACIENTES (robusto con getElementById) =====
+        async function p_cargar() {
+            const q = el('p-filtro').value || '';
+            const r = await fetch('/api/Pacientes?filtro=' + encodeURIComponent(q), { headers: hdr() });
+            const data = await r.json();
+            const tbody = el('p-rows'); tbody.innerHTML = '';
+            for (const p of data) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+              <td>${p.pacienteId}</td>
+              <td>${p.nombres} ${p.apellidos}</td>
+              <td>${p.sexo}</td>
+              <td>${p.cedula ?? ''}</td>
+              <td>${p.telefono ?? ''}</td>
+              <td>${p.email ?? ''}</td>
+              <td>${p.activo ? 'Sí' : 'No'}</td>
+              <td>
+                <button type="button" onclick='p_editar(${JSON.stringify(p).replaceAll("'", "&apos;")})'>Editar</button>
+                <button type="button" onclick='p_eliminar(${p.pacienteId})'>Borrar</button>
+              </td>`;
+                tbody.appendChild(tr);
+            }
+        }
+        function p_editar(p) {
+            el('p-id').value = p.pacienteId ?? '';
+            el('p-nombres').value = p.nombres ?? '';
+            el('p-apellidos').value = p.apellidos ?? '';
+            el('p-sexo').value = p.sexo ?? 'M';
+            el('p-cedula').value = p.cedula ?? '';
+            el('p-telefono').value = p.telefono ?? '';
+            el('p-email').value = p.email ?? '';
+            el('p-direccion').value = p.direccion ?? '';
+            el('p-activo').checked = !!p.activo;
+        }
+        function p_nuevo() {
+            el('p-id').value = '';
+            el('p-nombres').value = '';
+            el('p-apellidos').value = '';
+            el('p-sexo').value = 'M';
+            el('p-cedula').value = '';
+            el('p-telefono').value = '';
+            el('p-email').value = '';
+            el('p-direccion').value = '';
+            el('p-activo').checked = true;
+        }
+        async function p_guardar() {
+            const body = JSON.stringify({
+                cedula: el('p-cedula').value || null,
+                nombres: el('p-nombres').value,
+                apellidos: el('p-apellidos').value,
+                sexo: el('p-sexo').value,
+                fechaNac: null,
+                telefono: el('p-telefono').value || null,
+                email: el('p-email').value || null,
+                direccion: el('p-direccion').value || null,
+                activo: el('p-activo').checked
+            });
+            const id = el('p-id').value;
+            if (!id) {
+                const r = await fetch('/api/Pacientes', { method: 'POST', headers: hdr(), body });
+                if (!r.ok) { alert('Error al crear'); return; }
+                show('Paciente creado');
+            } else {
+                const r = await fetch('/api/Pacientes/' + id, { method: 'PUT', headers: hdr(), body });
+                if (!r.ok) { alert('Error al actualizar'); return; }
+                show('Paciente actualizado');
+            }
+            p_nuevo(); p_cargar();
+        }
+        async function p_eliminar(id) {
+            if (!confirm('¿Eliminar paciente ' + id + '?')) return;
+            const r = await fetch('/api/Pacientes/' + id, { method: 'DELETE', headers: hdr() });
+            if (!r.ok) { alert('Error al eliminar'); return; }
+            show('Paciente eliminado'); p_cargar();
+        }
+
+        // ===== PRUEBAS (también sin variables implícitas) =====
+        async function pr_cargar() {
+            const r = await fetch('/api/Pruebas', { headers: hdr() });
+            const data = await r.json();
+            const tbody = el('pr-rows'); tbody.innerHTML = '';
+            for (const p of data) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+              <td>${p.pruebaId ?? ''}</td>
+              <td>${p.codigo}</td>
+              <td>${p.nombre}</td>
+              <td>${p.metodo ?? ''}</td>
+              <td>${p.unidad ?? ''}</td>
+              <td>${p.rangoRef ?? ''}</td>
+              <td>${p.precio}</td>
+              <td>${p.activo ? 'Sí' : 'No'}</td>
+              <td>
+                <button type="button" onclick='pr_editar(${JSON.stringify(p).replaceAll("'", "&apos;")})'>Editar</button>
+                <button type="button" onclick='pr_eliminar(${p.pruebaId})'>Borrar</button>
+              </td>`;
+                tbody.appendChild(tr);
+            }
+        }
+        function pr_editar(p) {
+            el('pr-id').value = p.pruebaId || '';
+            el('pr-codigo').value = p.codigo || '';
+            el('pr-nombre').value = p.nombre || '';
+            el('pr-metodo').value = p.metodo || '';
+            el('pr-unidad').value = p.unidad || '';
+            el('pr-rango').value = p.rangoRef || '';
+            el('pr-precio').value = p.precio ?? '';
+            el('pr-activo').checked = !!p.activo;
+        }
+        function pr_nuevo() {
+            el('pr-id').value = ''; el('pr-codigo').value = ''; el('pr-nombre').value = '';
+            el('pr-metodo').value = ''; el('pr-unidad').value = ''; el('pr-rango').value = '';
+            el('pr-precio').value = ''; el('pr-activo').checked = true;
+        }
+        async function pr_guardar() {
+            const body = JSON.stringify({
+                pruebaId: el('pr-id').value ? Number(el('pr-id').value) : null,
+                codigo: el('pr-codigo').value,
+                nombre: el('pr-nombre').value,
+                metodo: el('pr-metodo').value || null,
+                unidad: el('pr-unidad').value || null,
+                rangoRef: el('pr-rango').value || null,
+                precio: Number(el('pr-precio').value || 0),
+                activo: el('pr-activo').checked
+            });
+            if (!el('pr-id').value) {
+                const r = await fetch('/api/Pruebas', { method: 'POST', headers: hdr(), body });
+                if (!r.ok) { alert('Error al crear'); return; }
+                show('Prueba creada');
+            } else {
+                const r = await fetch('/api/Pruebas/' + el('pr-id').value, { method: 'PUT', headers: hdr(), body });
+                if (!r.ok) { alert('Error al actualizar'); return; }
+                show('Prueba actualizada');
+            }
+            pr_nuevo(); pr_cargar();
+        }
+        async function pr_eliminar(id) {
+            if (!confirm('¿Eliminar prueba ' + id + '?')) return;
+            const r = await fetch('/api/Pruebas/' + id, { method: 'DELETE', headers: hdr() });
+            if (!r.ok) { alert('Error al eliminar'); return; }
+            show('Prueba eliminada'); pr_cargar();
+        }
+
+        // ===== ÓRDENES =====
+        let O_PRUEBAS = [];
+        let O_ITEMS = [];
+
+        async function o_init() {
+            const r = await fetch('/api/Pruebas', { headers: hdr() });
+            O_PRUEBAS = await r.json();
+            const sel = el('o-prueba');
+            sel.innerHTML = O_PRUEBAS.map(p => `<option value="${p.pruebaId}" data-precio="${p.precio}">${p.codigo} — ${p.nombre}</option>`).join('');
+            sel.onchange = () => {
+                const opt = sel.selectedOptions[0];
+                el('o-precio').value = opt ? opt.dataset.precio : '';
+            };
+            sel.onchange();
+        }
+
+        function o_render() {
+            const tbody = el('o-items'); tbody.innerHTML = '';
+            let total = 0;
+            for (const it of O_ITEMS) {
+                total += Number(it.precio);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+              <td>${it.pruebaId}</td>
+              <td>${it.codigo}</td>
+              <td>${it.nombre}</td>
+              <td>${Number(it.precio).toFixed(2)}</td>
+              <td><button type="button" onclick="o_quitar(${it.pruebaId})">Quitar</button></td>`;
+                tbody.appendChild(tr);
+            }
+            el('o-total').textContent = total.toFixed(2);
+        }
+
+        function o_agregar() {
+            const sel = el('o-prueba');
+            const id = Number(sel.value);
+            const pr = O_PRUEBAS.find(x => x.pruebaId === id);
+            const precio = Number(el('o-precio').value || pr?.precio || 0);
+            if (!id || !pr) return alert('Selecciona una prueba');
+            if (O_ITEMS.some(x => x.pruebaId === id)) return alert('Ya está en la orden');
+            O_ITEMS.push({ pruebaId: id, codigo: pr.codigo, nombre: pr.nombre, precio });
+            o_render();
+        }
+
+        function o_quitar(pruebaId) {
+            O_ITEMS = O_ITEMS.filter(x => x.pruebaId !== pruebaId);
+            o_render();
+        }
+
+        async function o_crear() {
+            const pacienteId = Number(el('o-pacienteId').value);
+            if (!pacienteId) return alert('PacienteId requerido');
+            if (O_ITEMS.length === 0) return alert('Agrega al menos una prueba');
+
+            const req = {
+                pacienteId,
+                usuarioId: 1, // Admin actual; si quieres, toma del token
+                items: O_ITEMS.map(x => ({ pruebaId: x.pruebaId, precio: x.precio }))
+            };
+
+            const r = await fetch('/api/Ordenes', { method: 'POST', headers: hdr(), body: JSON.stringify(req) });
+            if (!r.ok) { const t = await r.text(); return alert('Error: ' + t); }
+            const id = await r.json();
+            show('Orden creada ID ' + id);
+            el('o-id').value = id;
+            O_ITEMS = []; o_render();
+        }
+
+        async function o_get() {
+            const id = Number(el('o-id').value);
+            if (!id) return alert('OrdenId requerido');
+            const r = await fetch('/api/Ordenes/' + id, { headers: hdr() });
+            if (!r.ok) { el('o-json').textContent = 'No encontrada'; return; }
+            const data = await r.json();
+            el('o-json').textContent = JSON.stringify(data, null, 2);
+        }
+
+        // ===== RESULTADOS =====
+        async function r_cargar() {
+            const ordenId = Number(el('r-ordenId').value);
+            if (!ordenId) return alert('OrdenId requerido');
+
+            const r = await fetch('/api/Resultados/por-orden/' + ordenId, { headers: hdr() });
+            if (!r.ok) { show('No se pudo cargar la orden'); return; }
+            const data = await r.json();
+
+            const tbody = el('r-rows'); tbody.innerHTML = '';
+            for (const d of data) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+              <td>${d.OrdenDetalleId}</td>
+              <td>${d.Codigo}</td>
+              <td>${d.Nombre}</td>
+              <td><input id="val-${d.OrdenDetalleId}" value="${d.Valor ?? ''}" style="min-width:120px"/></td>
+              <td><input id="obs-${d.OrdenDetalleId}" value="${d.Observacion ?? ''}" style="min-width:180px"/></td>
+              <td><input id="valida-${d.OrdenDetalleId}" type="number" value="${d.ValidadoPor ?? ''}" style="width:90px"/></td>
+              <td>${d.FechaValida ?? ''}</td>
+              <td><button type="button" onclick="r_guardar(${d.OrdenDetalleId}, ${d.ResultadoId ?? 'null'})">Guardar</button></td>`;
+                tbody.appendChild(tr);
+            }
+        }
+        async function r_guardar(ordenDetalleId, resultadoId) {
+            const body = {
+                resultadoId: resultadoId,
+                ordenDetalleId: ordenDetalleId,
+                valor: el('val-' + ordenDetalleId).value || null,
+                observacion: el('obs-' + ordenDetalleId).value || null,
+                validadoPor: el('valida-' + ordenDetalleId).value ? Number(el('valida-' + ordenDetalleId).value) : null
+            };
+            const r = await fetch('/api/Resultados', { method: 'POST', headers: hdr(), body: JSON.stringify(body) });
+            if (!r.ok) { const t = await r.text(); return alert('Error: ' + t); }
+            const id = await r.json();
+            show('Resultado guardado ID ' + id);
+            r_refrescar();
+        }
+        function r_refrescar() { r_cargar(); }
+
+        // Hook: inicializar pruebas al abrir Órdenes por primera vez
+        const _oldShowTab = showTab;
+        showTab = function (name) {
+            _oldShowTab(name);
+            if (name === 'ordenes' && O_PRUEBAS.length === 0) { o_init(); }
+        }
+
+        function logout() { localStorage.clear(); location.href = '/'; }
+
+        // init
+        showTab('pacientes'); p_cargar(); pr_cargar();
+    </script>
+</body>
+</html>

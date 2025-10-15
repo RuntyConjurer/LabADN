@@ -1,0 +1,6 @@
+@LabADN.Core_HostAddress = http://localhost:5126
+
+GET {{LabADN.Core_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
