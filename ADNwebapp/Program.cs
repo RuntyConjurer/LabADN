@@ -1,38 +1,75 @@
-﻿using LabADN.Core.Auth;
-using LabADN.Core.Controllers;
-using LabADN.Core.Infrastructure; // para la clase Db
+﻿using LabADN.Integracion.Infrastructure;
 using LabADN.Integracion.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1️⃣ Registrar controladores (incluyendo los de LabADN.Core)
+// 1️⃣ Configurar HttpClient para llamar a la Integration API
+builder.Services.AddHttpClient("IntegrationApi", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:7002/"); // URL de tu Integration API
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.DefaultRequestHeaders.Add("User-Agent", "LabADN-Frontend/1.0");
+});
+
+// 2️⃣ Registrar servicios necesarios para el frontend
+builder.Services.AddScoped<CoreApiService>(); // Si lo necesitas para lógica adicional
+
+// 3️⃣ Configurar CORS para permitir requests del frontend
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend",
+        policy => policy
+            .WithOrigins("https://localhost:7002", "http://localhost:5002") // URLs de Integration API
+            .AllowAnyMethod()
+            .AllowAnyHeader()
+            .AllowCredentials());
+});
+
+// 4️⃣ Configurar MVC para el frontend
 builder.Services
     .AddControllersWithViews()
-    .AddApplicationPart(typeof(AuthController).Assembly)
-    .AddControllersAsServices();
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = null; // PascalCase
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    });
 
-// 2️⃣ Registrar tu clase Db (la fábrica de conexiones)
-builder.Services.AddScoped<Db>();
+builder.Services.AddScoped<IntegracionDb>(provider =>
+{
+    var connectionString = builder.Configuration.GetConnectionString("IntegracionDb");
+    if (string.IsNullOrEmpty(connectionString))
+    {
+        // Fallback si no hay connection string configurado
+        connectionString = "Server=localhost;Database=LabADN;Trusted_Connection=true;TrustServerCertificate=true;";
+    }
+    return new IntegracionDb(connectionString);
+});
 
-// 3️⃣ Registrar los servicios con ciclo de vida Scoped (correcto para web)
-builder.Services.AddScoped<PacientesService>();
-builder.Services.AddScoped<AuthService>();
-builder.Services.AddScoped<MuestrasService>();
-builder.Services.AddScoped<OrdenesService>();
-builder.Services.AddScoped<PruebasService>();
-              // tu clase Db
-builder.Services.AddSingleton<PasswordHasher>();
-builder.Services.Configure<JwtSettings>(
-    builder.Configuration.GetSection("Jwt"));// para hash de passwords
-builder.Services.AddSingleton<JwtService>();
+// 5️⃣ Configurar sesión (para guardar token JWT)
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+});
 
-// 4️⃣ (Opcional) agregar sesiones o autenticación si las usas
-builder.Services.AddSession();
-builder.Services.AddAuthentication();
+// 6️⃣ Configurar autenticación (si usas Identity en el frontend)
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultScheme = "Cookies";
+    options.DefaultChallengeScheme = "Cookies";
+})
+.AddCookie("Cookies", options =>
+{
+    options.LoginPath = "/Auth/Login";
+    options.AccessDeniedPath = "/Auth/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+});
 
 var app = builder.Build();
 
-// 5️⃣ Configurar el pipeline HTTP
+// 7️⃣ Configurar el pipeline HTTP
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -43,6 +80,9 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+
+// 8️⃣ IMPORTANTE: Usar CORS antes de Auth
+app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

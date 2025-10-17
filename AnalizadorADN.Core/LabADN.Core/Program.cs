@@ -5,12 +5,29 @@ using LabADN.Core.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models; // ⬅️ necesario para configurar seguridad en Swagger
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ✅ AGREGAR LOGGING DETALLADO
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+builder.Logging.SetMinimumLevel(LogLevel.Debug);
+
 // Dapper: mapear nombres con guiones bajos si los hubiera
 DefaultTypeMap.MatchNamesWithUnderscores = true;
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowWebApp", policy =>
+    {
+        policy.WithOrigins("https://localhost:7206", "http://localhost:5259")
+              .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+    });
+});
 
 // Servicios
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
@@ -25,9 +42,7 @@ builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-
-
-// Swagger con esquema de seguridad Bearer (para botón Authorize)
+// Swagger con esquema de seguridad Bearer
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "LabADN.Core", Version = "v1" });
@@ -75,24 +90,37 @@ builder.Services
 
 builder.Services.AddAuthorization(options =>
 {
-    // Lectura: Admin o Empleado
     options.AddPolicy("Read", p => p.RequireRole("Admin", "Empleado"));
-    // Escritura: solo Admin
     options.AddPolicy("Write", p => p.RequireRole("Admin"));
 });
 
 var app = builder.Build();
-Console.WriteLine(builder.Configuration.GetSection("Jwt").Get<JwtSettings>()?.Key);
+
+// ✅ AGREGAR MIDDLEWARE DE LOGGING MANUAL
+app.Use(async (context, next) =>
+{
+    Console.WriteLine($"🔍 [HTTP] {DateTime.Now:HH:mm:ss} {context.Request.Method} {context.Request.Path}");
+    await next();
+});
+
+app.UseCors("AllowWebApp");
+
+Console.WriteLine($"🔑 [STARTUP] JWT Key loaded: {!string.IsNullOrEmpty(jwt.Key)}");
 
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.UseDefaultFiles();   // sirve wwwroot/index.html si existe
+app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// ✅ LOG INICIAL
+Console.WriteLine("🚀 [STARTUP] LabADN Core API iniciado");
+Console.WriteLine("📡 [STARTUP] Swagger disponible en: /swagger");
+Console.WriteLine("🔐 [STARTUP] JWT Configurado");
 
 app.Run();

@@ -7,13 +7,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Controllers\MuestrasIntegrationController.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Controllers\MuestrasIntegrationController.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Dapper" Version="2.1.66" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\..\Downloads\AnalizadorADN.Core\AnalizadorADN.Core\LabADN.Core\LabADN.Core.csproj" />
+	  <ProjectReference Include="..\..\AnalizadorADN.Core\LabADN.Core\LabADN.Core.csproj" />
   </ItemGroup>
 
 </Project>
